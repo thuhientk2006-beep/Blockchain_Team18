@@ -1,0 +1,12 @@
+{
+  "network": "ganache",
+  "chainId": 1337,
+  "rpcUrl": "http://127.0.0.1:7545",
+  "deploymentBlock": 0,
+  "deployer": "",
+  "tokens": {
+    "tokenA": { "name": "TokenA", "symbol": "TKA", "address": "", "decimals": 18, "abi": [] },
+    "tokenB": { "name": "TokenB", "symbol": "TKB", "address": "", "decimals": 18, "abi": [] }
+  },
+  "pool": { "name": "NEXSWAP Liquidity", "symbol": "NLP", "address": "", "abi": [] }
+}

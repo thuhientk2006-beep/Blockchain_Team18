@@ -1,0 +1,11 @@
+{
+  "network": "ganache",
+  "chainId": 1337,
+  "compiler": "solc 0.8.26",
+  "optimizer": "enabled, 200 runs",
+  "gasUsed": {
+    "tokenA": "694157",
+    "tokenB": "694157",
+    "liquidityPool": "1906811"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+artifacts/
+cache/
+coverage/
+.env
+.hardhat-user-data/
+.npm-cache/
+.pnpm-store/
+.docx-qa/
+frontend/public/deployment.json
+frontend/dist/
+reports/*.tmp
+docs/rendered/

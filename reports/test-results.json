@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-06T13:46:20.522Z",
+  "framework": "Hardhat + Mocha",
+  "stats": {
+    "tests": 26,
+    "passes": 26,
+    "failures": 0,
+    "pending": 0,
+    "durationMs": 1805
+  },
+  "cases": [
+    {
+      "title": "NEXSWAP gas measurements writes gas from receipts for mint, approve, liquidity, swaps, and redemption",
+      "status": "passed",
+      "durationMs": 887
+    },
+    {
+      "title": "NEXSWAP LiquidityPool deploys fixed one-million-token TKA and TKB supplies with 18 decimals",
+      "status": "passed",
+      "durationMs": 56
+    },
+    {
+      "title": "NEXSWAP LiquidityPool lets the token owner mint demo tokens and emits a Mint event",
+      "status": "passed",
+      "durationMs": 34
+    },
+    {
+      "title": "NEXSWAP LiquidityPool rejects minting by a non-owner",
+      "status": "passed",
+      "durationMs": 42
+    },
+    {
+      "title": "NEXSWAP LiquidityPool emits standard ERC-20 Transfer and Approval events",
+      "status": "passed",
+      "durationMs": 33
+    },
+    {
+      "title": "NEXSWAP LiquidityPool adds initial liquidity and mints transferable NLP shares",
+      "status": "passed",
+      "durationMs": 41
+    },
+    {
+      "title": "NEXSWAP LiquidityPool returns reserves and price impact through the specified view methods",
+      "status": "passed",
+      "durationMs": 26
+    },
+    {
+      "title": "NEXSWAP LiquidityPool adds later deposits at the reserve ratio and mints proportional shares",
+      "status": "passed",
+      "durationMs": 34
+    },
+    {
+      "title": "NEXSWAP LiquidityPool swaps TKA for TKB using the 997/1000 formula and updates reserves",
+      "status": "passed",
+      "durationMs": 37
+    },
+    {
+      "title": "NEXSWAP LiquidityPool swaps TKB for TKA",
+      "status": "passed",
+      "durationMs": 36
+    },
+    {
+      "title": "NEXSWAP LiquidityPool burns the caller's LP Tokens and returns both assets pro-rata without LP approval",
+      "status": "passed",
+      "durationMs": 40
+    },
+    {
+      "title": "NEXSWAP LiquidityPool keeps the 0.3% fee in the pool and reports it in the swap event",
+      "status": "passed",
+      "durationMs": 61
+    },
+    {
+      "title": "NEXSWAP LiquidityPool quotes output and price impact, with larger swaps causing more impact",
+      "status": "passed",
+      "durationMs": 57
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts when the wallet balance is insufficient",
+      "status": "passed",
+      "durationMs": 40
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts when the user has not approved the pool",
+      "status": "passed",
+      "durationMs": 30
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts when the pool has no reserves",
+      "status": "passed",
+      "durationMs": 38
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts when slippage exceeds the minimum output",
+      "status": "passed",
+      "durationMs": 26
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts when a swap amount is zero",
+      "status": "passed",
+      "durationMs": 28
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts if a wallet tries to burn LP shares it does not own",
+      "status": "passed",
+      "durationMs": 25
+    },
+    {
+      "title": "NEXSWAP LiquidityPool reverts after a transaction deadline has expired",
+      "status": "passed",
+      "durationMs": 35
+    },
+    {
+      "title": "Frontend token amount parsing parses decimal input exactly instead of treating three decimals as grouping",
+      "status": "passed",
+      "durationMs": 1
+    },
+    {
+      "title": "Frontend token amount parsing uses the token's on-chain decimals and rejects excess precision",
+      "status": "passed",
+      "durationMs": 1
+    },
+    {
+      "title": "Frontend token amount parsing rejects ambiguous thousands separators instead of silently changing the amount",
+      "status": "passed",
+      "durationMs": 0
+    },
+    {
+      "title": "Frontend token amount parsing formats and displays large LP Token values without Number precision loss",
+      "status": "passed",
+      "durationMs": 3
+    },
+    {
+      "title": "Frontend token amount parsing calculates 25%, 50%, 75%, and 100% of a large LP Token balance exactly",
+      "status": "passed",
+      "durationMs": 0
+    },
+    {
+      "title": "Frontend token amount parsing inverts a fixed-point pool price without converting token values to Number",
+      "status": "passed",
+      "durationMs": 0
+    }
+  ]
+}
