@@ -18,7 +18,7 @@
 | Gas Analysis | PASS | reports/gas-report.json/GAS_ANALYSIS.md lấy gasUsed, status, gas price từ mined transaction receipts trong Hardhat in-process EVM. |
 | Security | FAIL | SafeERC20, ReentrancyGuard, Ownable, slippage/deadline và validation có trong source/test; tuy vậy commit công khai đầu tiên chứa mnemonic Ganache cố định. Không coi lịch sử credential đã xử lý. |
 | README | PASS | README có overview, team, architecture, contract/token/AMM, cài đặt, Ganache, MetaMask, deploy, frontend, test, gas và project structure; lệnh đã đối chiếu package scripts. |
-| 4–6 Page Report | FAIL | docs/PROJECT_REPORT.md được cập nhật (2,277 từ) nhưng page count chưa render/xác minh. DOCX tồn tại là bản cũ (2,018 từ, thiếu mã thành viên, số liệu cũ). |
+| 4–6 Page Report | FAIL | docs/PROJECT_REPORT.md có 2,277 từ nhưng chưa render/xác minh. docs/NEXSWAP_Project_Report.docx có 2,018 từ, thiếu mã thành viên và số liệu cũ; NEXSWAP_Team18.docx có 2,075 từ, metadata Word ghi 7 trang và còn số liệu test/gas cũ. |
 | Contract Diagrams | PASS | docs/ARCHITECTURE.md có sáu sơ đồ Mermaid đúng nhóm yêu cầu; chưa kiểm tra render trực quan. |
 | Team Members | PASS | README.md, docs/PROJECT_REPORT.md, docs/PRESENTATION_QA.md đều ghi đúng tên và mã: Nguyễn Thị Thu Hiền — 30201456491; Nguyễn Thị Thanh Thảo — 30201456500. |
 | Solidity Compile | PASS | npm.cmd run compile thành công với solc 0.8.26. |
