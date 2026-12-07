@@ -1,73 +1,176 @@
-﻿# NEXSWAP Project 12 Team 18
+# NEXSWAP — Simple Decentralized Exchange
 
-NEXSWAP là đồ án sàn giao dịch phi tập trung tối giản. Hai ERC-20 token TKA và TKB được hoán đổi qua pool thanh khoản dùng AMM x × y = k, thu phí 0,3% trên đầu vào. Frontend React/Vite đọc dữ liệu hợp đồng bằng ethers v6; giao dịch được ký trong MetaMask và gửi tới Ganache.
+**Project 12 · Team 18**
 
-## Trạng thái hiện tại
+NEXSWAP is a local educational decentralized exchange for swapping two ERC-20 tokens, TKA and TKB. A constant-product liquidity pool (`x × y = k`) issues transferable NLP liquidity shares, supports deposits and withdrawals, and charges a 0.30% fee on swaps. The React frontend reads pool state from Ganache and asks MetaMask to sign transactions.
 
-Ganache Quickstart được xác nhận tại RPC http://127.0.0.1:7545: `eth_chainId` trả `0x539` (Chain ID 1337), `net_version` trả 5777, và Genesis Hash là `0x5cd8e9a6eeb0ec0ad3730b9b8690e279b3c10a93e1224991f94508ed6a59dc69`. File deployment trước đó trỏ tới RPC 8545; các địa chỉ cũ không có bytecode trên Quickstart. Hash Genesis cũ chưa được lưu để đối chiếu. NEXSWAP đã được triển khai lại trên Quickstart; `frontend/public/deployment.json` có địa chỉ và ABI mới. Block hiện tại thay đổi theo giao dịch Ganache.
+## Project objectives
 
-TokenA và TokenB được cấp nguồn cung ban đầu khi triển khai. Hợp đồng có owner-only mint trong mã nguồn để phục vụ kiểm thử quyền truy cập; giao diện tập trung vào các thao tác AMM cốt lõi.
+- Demonstrate ERC-20 balances, allowances, and wallet-signed transactions.
+- Implement a two-asset AMM with proportional liquidity and LP-share accounting.
+- Explain swap fees, slippage limits, and price impact using live pool reserves.
+- Validate contract behavior with automated Hardhat tests and report receipt-based gas measurements.
 
-## Công nghệ
+## Team 18
 
-- Solidity 0.8.26, OpenZeppelin Contracts 5.0.2
-- Hardhat 2.29.2, Ganache 7.9.2
-- React 19.3.1, Vite 8.3.8, ethers 6.17.0
-- Node.js 22.12 trở lên hoặc 20.19 trở lên theo package.json
+| No. | Full name | Student ID |
+|---:|---|---:|
+| 1 | Nguyễn Thị Thu Hiền | 30201456491 |
+| 2 | Nguyễn Thị Thanh Thảo | 30201456500 |
 
-## Cài đặt
+## Technology stack
 
-Cài Node.js phù hợp, mở PowerShell tại thư mục dự án rồi chạy:
+- Solidity 0.8.26 and OpenZeppelin Contracts 5.0.2
+- Hardhat 2.29.2, Mocha/Chai, and Ganache 7.9.2
+- React 19.3.1, Vite 8.3.8, ethers.js 6.17.0
+- Node.js 20.19+ (20.x) or 22.12+ (22.x), as declared in `package.json`
 
-    npm.cmd ci
+## System architecture
 
-Trong Command Prompt có thể dùng `npm ci`. Nếu npm ci thất bại do lockfile chưa đồng bộ với package.json, dùng `npm.cmd install` trong PowerShell và kiểm tra phần thay đổi trong package-lock.json.
+The frontend reads reserves, balances, and events over the local JSON-RPC endpoint. MetaMask signs write transactions. Hardhat tests use a separate in-process EVM and do not require a running demo chain.
 
-## Chạy website với chain hiện có
+```mermaid
+flowchart LR
+  U[User] --> UI[React + Vite]
+  UI -->|Read with ethers.js| RPC[Ganache JSON-RPC<br/>127.0.0.1:7545 · chain 1337]
+  UI -->|Request signature| MM[MetaMask]
+  MM -->|Signed transaction| RPC
+  RPC --> A[TokenA · TKA]
+  RPC --> B[TokenB · TKB]
+  RPC --> P[LiquidityPool · NLP]
+  T[Hardhat tests] --> E[Isolated in-process EVM]
+```
 
-Giữ cửa sổ Ganache đang chạy. Trong terminal thứ hai:
+See [architecture and transaction-flow diagrams](docs/ARCHITECTURE.md) for the contract relationship and add/remove/swap flows.
 
-    npm.cmd run frontend
+## Smart contracts and token design
 
-Mở http://127.0.0.1:5173. Kết nối MetaMask và chọn Ganache Local. Website đọc địa chỉ và ABI từ frontend/public/deployment.json. Thêm mạng MetaMask với RPC http://127.0.0.1:7545, Chain ID 1337, đơn vị tiền tệ ETH. Dùng một tài khoản thử nghiệm của Ganache Quickstart; chỉ dùng tài khoản local.
+### ERC-20 tokens
 
-Với chain Quickstart hiện tại đã có contract, chạy `npm.cmd run frontend` rồi mở http://127.0.0.1:5173. Tệp `frontend/public/deployment.json` là cấu hình local bị loại khỏi Git; nếu tệp chưa có, hoặc chuyển sang chain mới/reset Ganache, chạy `npm.cmd run compile`, rồi `npm.cmd run deploy:ganache` một lần trước khi khởi chạy frontend. Lệnh deploy ghi địa chỉ và ABI vào deployment.json. Không chạy `npm.cmd run ganache` cùng lúc với Quickstart vì cả hai cùng dùng cổng 7545.
+`TokenA.sol` deploys TokenA (`TKA`) and `TokenB.sol` deploys TokenB (`TKB`). Each token has 18 decimals and mints an initial 1,000,000 tokens to its deployer. Both contracts inherit OpenZeppelin `ERC20` and `Ownable`; additional minting is owner-only and intended for local demonstrations.
 
-## Tạo một chain Ganache mới
+### Liquidity pool and LP token
 
-Chỉ làm bước này khi chủ động muốn bắt đầu lại trạng thái local. Dừng chain cũ sẽ xóa trạng thái đang giữ trong bộ nhớ. Trên terminal riêng chạy:
+`LiquidityPool.sol` is the TKA/TKB pair and an ERC-20 token itself. Its `NLP` shares represent a pro-rata claim on the reserves. On the first deposit, the pool mints `sqrt(amountA × amountB) - MINIMUM_LIQUIDITY` to the provider and locks the minimum 1,000 NLP at a dead address. Later deposits are ratio-adjusted and mint shares in proportion to existing reserves and supply. Removing liquidity burns the caller’s NLP and transfers the corresponding share of both reserves.
 
-    npm.cmd run ganache
+The pool validates that token addresses are nonzero, distinct contract addresses. It uses `SafeERC20`, checks exact input receipt (fee-on-transfer tokens are unsupported), and protects state-changing liquidity and swap methods with `ReentrancyGuard`.
 
-Sau khi RPC mới sẵn sàng, tại terminal dự án:
+### Constant product, swap fee, and price impact
 
-    npm.cmd run compile
-    npm.cmd run deploy:ganache
-    npm.cmd run seed:demo
+For reserves `reserveIn` and `reserveOut`, an exact-input swap uses:
 
-Lệnh deploy tạo hợp đồng mới và cập nhật frontend/public/deployment.json. Lệnh seed tạo thanh khoản demo nếu pool còn rỗng. Không dùng mnemonic hoặc private key Ganache cho tài sản thật.
+```text
+amountInWithFee = amountIn × 997
+amountOut = (amountInWithFee × reserveOut)
+            / (reserveIn × 1000 + amountInWithFee)
+```
 
-## Chạy kiểm thử và build
+The `997 / 1000` multiplier retains a 0.30% fee in the pool. The contract enforces `amountOutMin` and a deadline, updates reserves after transfer, and emits a `Swap` event. The frontend derives minimum received from the quote and the user’s slippage tolerance.
 
-    npm.cmd run compile
-    npm.cmd test
-    npm.cmd run build:frontend
+Price impact compares the quote with the pre-trade reserve spot price. The Price Impact page shows the spot rate before the trade, the estimated post-trade reserve spot rate, percentage impact, and comparisons at 1%, 10%, and 50% of the input reserve. These values use the most recently read pool reserves; this page is a simulator and sends no transaction. Larger reserve-relative trades move the pool further along the constant-product curve and receive less output per input token. The displayed impact includes the swap fee.
 
-Bộ Hardhat test chạy trên EVM riêng, không sửa dữ liệu Ganache đang hoạt động. Kết quả có thật được ghi vào reports/test-results.md, reports/test-results.json và frontend/public/test-results.json. Gas được lấy từ transaction receipt trong EVM kiểm thử và ghi vào reports/gas-report.md, reports/gas-report.json và frontend/public/gas-report.json.
+## Security features and limits
 
-## Các trang
+- OpenZeppelin `Ownable` restricts token minting; contract checks, not frontend checks, enforce this role.
+- Solidity 0.8 checked arithmetic reverts on integer overflow and underflow.
+- `SafeERC20` handles token transfer return behavior; exact received-amount checks reject fee-on-transfer tokens.
+- `ReentrancyGuard` covers add/remove liquidity and swap entry points.
+- Minimum amounts, `amountOutMin`, and deadlines limit stale or unexpectedly poor executions.
+- Zero/identical/non-contract token addresses, invalid recipients, zero amounts, empty reserves, and insufficient balances/allowances are rejected.
 
-Giao diện tập trung vào năm trang: Dashboard, Swap, Add Liquidity, Remove Liquidity và Price Impact. Các deliverable về test, gas, báo cáo và demo nằm trong tài liệu và kết quả chạy lệnh, không tạo thêm trang điều hướng.
+This project has no price oracle, pause mechanism, timelock, or public-chain MEV protection. Initial pool pricing depends on the first liquidity provider; slippage controls do not eliminate front-running or price manipulation. The code has not received an independent professional audit and is for local educational use only.
 
-## Tài liệu
+## Installation
 
-- [Kết quả kiểm thử](TEST_RESULTS.md)
-- [Phân tích gas](GAS_ANALYSIS.md)
-- [Đánh giá bảo mật](SECURITY.md)
-- [Sơ đồ kiến trúc](docs/ARCHITECTURE.md)
-- [Báo cáo đồ án](docs/PROJECT_REPORT.md)
-- [Kịch bản demo 10 phút](docs/DEMO_SCRIPT.md)
-- [Nội dung thuyết trình và câu hỏi phản biện](docs/PRESENTATION_QA.md)
+Install a supported Node.js version, open PowerShell in the repository, then install the locked dependencies:
 
-NEXSWAP là đồ án học tập trên blockchain local, chưa được kiểm toán và không dành cho tài sản thật.
+```powershell
+npm.cmd ci
+```
 
+In Command Prompt or a non-PowerShell shell, use `npm ci`.
+
+## Ganache configuration
+
+The project’s Ganache command binds only to localhost, uses chain ID 1337, and generates a fresh wallet mnemonic by default. Do not reuse Ganache keys or funds on a public network. If Ganache Quickstart is already using port 7545, keep that instance running and do not start the project’s Ganache command on the same port.
+
+To start a local chain in a separate terminal:
+
+```powershell
+npm.cmd run ganache
+```
+
+Set `GANACHE_RPC_URL` or `GANACHE_CHAIN_ID` only when the local setup differs from the defaults. `.env.example` contains non-secret local defaults; copy it to `.env` only if you need local overrides. `.env` and the generated deployment file are ignored by Git.
+
+## MetaMask configuration
+
+Add a custom network with:
+
+| Setting | Value |
+|---|---|
+| Network name | Ganache Local |
+| RPC URL | `http://127.0.0.1:7545` |
+| Chain ID | `1337` |
+| Currency symbol | `ETH` |
+
+Use an account generated by the local Ganache process. The account must be unlocked by that local RPC for deployment scripts. Never import a development key into a wallet holding real assets.
+
+## Deploy contracts
+
+Start Ganache first. In another terminal run:
+
+```powershell
+npm.cmd run compile
+npm.cmd run deploy:ganache
+npm.cmd run seed:demo
+```
+
+Deployment writes addresses and ABIs to the ignored local file `frontend/public/deployment.json`. The seed script initializes the pool only when both reserves are empty; it refuses a one-sided pool. `DEMO_WALLET` is optional and, when set, must be a local test account address.
+
+## Frontend setup
+
+With Ganache running and a matching deployment file present:
+
+```powershell
+npm.cmd run frontend
+```
+
+Open `http://127.0.0.1:5173`, connect MetaMask, and select Ganache Local. The app contains Dashboard, Swap, Add Liquidity, Remove Liquidity, and Price Impact pages. Approve TKA/TKB before operations that transfer them to the pool; MetaMask confirms each write transaction.
+
+## Automated tests and frontend build
+
+```powershell
+npm.cmd test
+npm.cmd run build:frontend
+```
+
+The Hardhat suite runs independently from Ganache. It covers token metadata and permissions, LP mint/burn and proportional accounting, both swap directions, the 0.30% fee, reserve/product behavior, price impact, receipt-based gas, and expected reverts including insufficient add-liquidity balance, zero swap input, insufficient allowance, slippage, and expired deadlines. Test results are written to `reports/test-results.*` and `frontend/public/test-results.json` by the reporter.
+
+## Gas analysis
+
+`npm.cmd run test:gas` runs the receipt-measurement test and regenerates `GAS_ANALYSIS.md`, `reports/gas-report.md`, JSON reports, and the frontend gas-report JSON. `gasUsed`, transaction status, and gas price are read from mined Hardhat receipts. Reported ETH cost is local to that test execution and does not predict public-network fees. See [GAS_ANALYSIS.md](GAS_ANALYSIS.md).
+
+## Project structure
+
+```text
+contracts/       Solidity token and liquidity-pool contracts
+frontend/        React/Vite application, utilities, and local deployment data
+test/            Solidity integration, frontend utility, and gas receipt tests
+scripts/         deployment, local seeding, wallet funding, test reporting
+docs/            architecture diagrams, project report, presentation notes
+reports/         generated test, gas, and deployment measurements
+README.md        setup and project guide
+SECURITY.md      implemented controls and documented risks
+```
+
+## Project documents
+
+- [Architecture and transaction-flow diagrams](docs/ARCHITECTURE.md)
+- [Project report](docs/PROJECT_REPORT.md)
+- [Security review](SECURITY.md)
+- [Test results](TEST_RESULTS.md)
+- [Gas analysis](GAS_ANALYSIS.md)
+- [Presentation notes and Q&A](docs/PRESENTATION_QA.md)
+- [Ten-minute demo script](docs/DEMO_SCRIPT.md) (reference only)
+
+NEXSWAP is an educational project for a local blockchain. It is not intended for real funds.

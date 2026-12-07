@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   fmt,
+  formatExchangeRate,
   formatTokenInput,
   parseTokenAmount,
   quoteSwap,
@@ -243,6 +244,12 @@ export function SimulatorPage({ snapshot, tokenDecimals, amount, directionAtoB, 
     return { percent, ...quoteSwap(sample, reserveIn, reserveOut) };
   });
   const impact = Number(quote.impactBps) / 100;
+  const inputSymbol = directionAtoB ? "TKA" : "TKB";
+  const outputSymbol = directionAtoB ? "TKB" : "TKA";
+  const priceBefore = formatExchangeRate(reserveOut, reserveIn, inputDecimals, outputDecimals);
+  const priceAfter = input > 0n && quote.amountOut > 0n && reserveOut > quote.amountOut
+    ? formatExchangeRate(reserveOut - quote.amountOut, reserveIn + input, inputDecimals, outputDecimals)
+    : "—";
   const maxSliderBps = 5000n;
   const sliderValueBps = (() => {
     try {
@@ -272,8 +279,13 @@ export function SimulatorPage({ snapshot, tokenDecimals, amount, directionAtoB, 
           }} aria-label="Adjust simulated token amount"/>
           <div className="slider-caption"><span>0</span><span>50% of {directionAtoB ? "TKA" : "TKB"}</span></div>
           <div className="sim-result"><span>Estimated Amount Received</span><strong>{fmt(quote.amountOut, 4, outputDecimals)} {directionAtoB ? "TKB" : "TKA"}</strong></div>
+          <div className="price-comparison">
+            <div><span>Pool Spot Price Before</span><strong>1 {inputSymbol} = {priceBefore} {outputSymbol}</strong></div>
+            <div><span>Estimated Pool Spot Price After</span><strong>1 {inputSymbol} = {priceAfter} {outputSymbol}</strong></div>
+          </div>
           <div className="impact-meter"><div className="impact-meter-head"><span>Price Impact, Including Fee</span><strong className={impact >= 5 ? "impact-high" : "impact-good"}>{amount ? `${impact.toFixed(2)}%` : "—"}</strong></div><div className="ownership-track"><i style={{width:`${Math.min(100, impact * 2)}%`}}/></div></div>
           {impact >= 5 && <div className="inline-note warning-note"><CircleHelp size={15}/><span>Large trades relative to reserves receive a worse execution price. Try a smaller amount.</span></div>}
+          <p className="form-help impact-explanation">A larger trade moves the pool farther along its x × y = k curve, changing the reserve ratio and reducing output per input token. Price impact includes the 0.30% fee. The after-trade price is estimated from the current reserves and quoted output.</p>
           <button className="primary-button full-button" onClick={() => onSwap(amount, directionAtoB)} disabled={!amount || !quote.amountOut}>Use This Amount on the Swap Page <ArrowUpRight size={15}/></button>
           <p className="simulation-disclaimer">Calculated in your browser only. No approvals, MetaMask signatures, or blockchain changes.</p>
         </article>

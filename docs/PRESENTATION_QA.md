@@ -1,5 +1,12 @@
 # Nội dung thuyết trình và câu hỏi phản biện
 
+## Thành viên Team 18
+
+| STT | Họ và tên | Mã sinh viên |
+|---:|---|---:|
+| 1 | Nguyễn Thị Thu Hiền | 30201456491 |
+| 2 | Nguyễn Thị Thanh Thảo | 30201456500 |
+
 ## Dàn ý thuyết trình
 
 1. Giới thiệu đề tài Project 12 Simple Decentralized Exchange, Team 18 và mục tiêu xây dựng một DEX minh họa trên Ganache.

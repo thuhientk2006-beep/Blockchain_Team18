@@ -6,9 +6,10 @@ describe("Frontend token amount parsing", function () {
   let fmt;
   let amountAtPercent;
   let invertFixed;
+  let formatExchangeRate;
 
   before(async function () {
-    ({ parseTokenAmount, formatTokenInput, fmt, amountAtPercent, invertFixed } = await import("../frontend/src/utils.js"));
+    ({ parseTokenAmount, formatTokenInput, fmt, amountAtPercent, invertFixed, formatExchangeRate } = await import("../frontend/src/utils.js"));
   });
 
   it("parses decimal input exactly instead of treating three decimals as grouping", function () {
@@ -42,5 +43,11 @@ describe("Frontend token amount parsing", function () {
   it("inverts a fixed-point pool price without converting token values to Number", function () {
     expect(invertFixed(500_000_000_000_000_000n)).to.equal(2_000_000_000_000_000_000n);
     expect(invertFixed(0n)).to.equal(0n);
+  });
+
+  it("formats the spot exchange rate using both tokens' decimals", function () {
+    expect(formatExchangeRate(2_000_000n, 1_000_000n, 6, 6)).to.equal("2");
+    expect(formatExchangeRate(2_000_000n, 1_000_000_000_000_000_000n, 18, 6)).to.equal("2");
+    expect(formatExchangeRate(0n, 1n, 18, 18)).to.equal("—");
   });
 });

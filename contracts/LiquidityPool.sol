@@ -44,6 +44,7 @@ contract LiquidityPool is ERC20, ReentrancyGuard {
     constructor(address tokenA_, address tokenB_) ERC20("NEXSWAP Liquidity", "NLP") {
         require(tokenA_ != address(0) && tokenB_ != address(0), "LiquidityPool: zero token");
         require(tokenA_ != tokenB_, "LiquidityPool: identical tokens");
+        require(tokenA_.code.length > 0 && tokenB_.code.length > 0, "LiquidityPool: token has no code");
         tokenA = IERC20(tokenA_);
         tokenB = IERC20(tokenB_);
     }
@@ -157,7 +158,6 @@ contract LiquidityPool is ERC20, ReentrancyGuard {
         require(amountOut > 0, "LiquidityPool: zero output");
     }
 
-    /// @notice Return price impact in basis points, including the 0.30% fee.
     /// @notice Return price impact in basis points, including the 0.30% fee.
     function getPriceImpact(uint256 amountIn, bool aForB) external view returns (uint256) {
         return _getPriceImpactBps(amountIn, aForB);

@@ -1,26 +1,42 @@
-# Đánh giá bảo mật NEXSWAP
+# NEXSWAP Security Review
 
-## Phạm vi
+## Scope
 
-Đây là review mã nguồn phục vụ đồ án học tập, không phải kiểm toán bảo mật. Hợp đồng được biên dịch bằng Solidity 0.8.26 và OpenZeppelin Contracts 5.0.2. Hệ thống chạy trên Ganache local, chain ID 1337.
+This document describes controls visible in the current Solidity and frontend source. It is a project-level review, not an independent audit or a guarantee of safety. The contracts target Solidity 0.8.26 and OpenZeppelin Contracts 5.0.2. Intended use is a localhost Ganache chain with test assets only.
 
-## Kiểm soát trong mã nguồn
+## Implemented controls
 
-TokenA và TokenB dùng ERC-20 của OpenZeppelin. Mỗi token phát hành 1.000.000 token ban đầu cho deployer. Mã nguồn hiện tại kế thừa Ownable; hàm mint chỉ gọi được bởi owner. Việc kiểm tra ở frontend chỉ giúp trình bày đúng trạng thái. Ràng buộc bảo mật thực tế nằm ở modifier onlyOwner trong hợp đồng.
+| Risk or condition | Implemented control | Remaining limitation |
+|---|---|---|
+| Reentrancy | `LiquidityPool` applies `ReentrancyGuard` to add liquidity, remove liquidity, and both swap directions. State-changing external-token operations are guarded. | Review and test do not prove resistance to every malicious token or callback pattern. |
+| Integer overflow and underflow | Solidity 0.8 checked arithmetic reverts on overflow/underflow. Reserve and balance deltas are computed with checked operations. | Very large inputs can revert; the contract does not promise arbitrary-precision execution. |
+| Access control | TokenA and TokenB inherit OpenZeppelin `Ownable`; only the owner can call `mint`. The pool does not expose administrative minting or a privileged reserve setter. | The token owner can increase supply. The initial liquidity provider chooses the starting reserve ratio. |
+| Slippage and stale transactions | Add/remove calls check minimum token amounts; swaps enforce `amountOutMin`; all write operations check a deadline. The frontend computes minimum received from a fresh quote and user tolerance. | Slippage controls do not prevent a user from choosing a dangerously high tolerance or a transaction from being reordered before its deadline. |
+| Invalid token addresses | Pool construction rejects zero addresses, identical addresses, and addresses with no deployed bytecode. | This confirms contract code exists, not that an arbitrary contract implements honest ERC-20 semantics. |
+| Insufficient balance and allowance | OpenZeppelin ERC-20 balance/allowance checks revert when `transferFrom` cannot be completed. The frontend displays balances and checks allowance before requesting approval. | Frontend checks can become stale; the contract remains the authoritative enforcement point. |
+| ERC-20 transfer safety | Pool transfers use OpenZeppelin `SafeERC20`. Input accounting compares actual balance increase with the requested amount and rejects transfer-tax behavior. | Rebasing and fee-on-transfer tokens are unsupported. A malicious token can still have non-standard behavior beyond this project's assumptions. |
+| Input validation | Contracts reject zero deposits/swaps/withdrawals, invalid recipients, empty reserves, insufficient output, and expired deadlines. Constructors validate the token pair. | Arithmetic bounds are enforced by Solidity reverts rather than user-friendly custom errors. |
+| Price manipulation | Swap output is computed from current reserves and the 0.30% fee; the frontend shows reserve-based price impact and minimum received. | There is no oracle or market-price circuit breaker. A first LP can set an arbitrary initial price, and direct token donations can affect later reserve synchronization. |
+| Front-running / MEV | `amountOutMin` and deadlines bound execution outcomes; Ganache is local and is not a public mempool. | These checks mitigate loss but do not prevent transaction reordering, sandwiching, or MEV on a public chain. |
 
-LiquidityPool dùng SafeERC20, ReentrancyGuard, và kiểm tra số lượng token thực nhận đúng bằng đầu vào yêu cầu. Token có transfer tax hoặc cơ chế rebase không được hỗ trợ. Thao tác thêm, rút và swap kiểm tra người nhận, số lượng dương, lượng tối thiểu, deadline, trạng thái reserve, LP balance và phép chuyển ERC-20. Phí swap là 0,3%; phép tính quote áp dụng tỷ lệ 997/1000.
+## Token and pool behavior
 
-## Rủi ro và giới hạn
+TokenA (TKA) and TokenB (TKB) each mint an initial 1,000,000 tokens with 18 decimals to the deployer. Owner-only minting is exposed for test-token demonstrations. The pool's NLP token is the pool contract's ERC-20 share ledger. The first deposit locks the minimum LP share at the configured dead address; later deposits mint shares against existing reserves and total supply. Withdrawal burns the caller's share before transferring both reserve assets.
 
-- Owner có thể mint thêm token ở bản mã nguồn hiện tại, làm thay đổi tổng cung. Chỉ dùng chức năng này trên chain thử nghiệm.
-- LP đầu tiên quyết định tỷ lệ ban đầu và vì vậy có thể đặt giá mở đầu bất kỳ.
-- Hợp đồng không có oracle, pause, timelock, nâng cấp hoặc cơ chế cứu tài sản. Sai sót khi nạp/rút có thể không khôi phục được.
-- Price impact trong hợp đồng so sánh đầu ra thực nhận với giá spot và bao gồm phí. Đây không phải oracle hay bảo đảm giá.
-- Hợp đồng chưa được kiểm toán độc lập. Test đạt không chứng minh an toàn trước mọi kiểu token hoặc tấn công.
-- Script Ganache dùng mnemonic kiểm thử xác định. Tài khoản và ETH từ chain local không có bảo mật để giữ tài sản thật.
+Swap math applies `amountIn × 997 / 1000`, retains the fee in the pool, enforces minimum output, updates reserves, and emits `Swap` and `Sync`. Standard ERC-20 `Transfer` and `Approval` events are emitted by the OpenZeppelin base contracts; the tokens also emit `Mint`. These claims are covered by source inspection and the named Hardhat tests; see [TEST_RESULTS.md](TEST_RESULTS.md) for the latest executed result.
 
-## Trạng thái triển khai đang chạy
+## Deployment verification
 
-frontend/public/deployment.json trỏ tới hợp đồng trên Ganache local. ABI TokenA/TokenB đang triển khai không có owner() và mint(); đây là bản fixed-supply cũ. Mã nguồn hiện tại đã bổ sung mint có phân quyền, nhưng sửa source không thay bytecode đã triển khai. Frontend khóa Faucet khi ABI thiếu chức năng. Muốn thử mint cần một Ganache mới và một lần deploy được chủ động chấp nhận; thao tác đó đổi địa chỉ và trạng thái chain.
+`frontend/public/deployment.json` is a local ignored configuration generated by `scripts/deploy.js`; it is not a portable deployment record. The local RPC at `http://127.0.0.1:7545` was unreachable during this verification, so bytecode at its configured addresses could not be checked. The JSON ABI contains the current `owner()` and `mint()` interface, but an ABI file alone does not prove the live bytecode matches. Start Ganache and run the deployment checks before claiming a live deployment is verified.
 
-Không chia sẻ private key, không nhập ví thật, và không dùng NEXSWAP với tiền thật.
+## Operational guidance
+
+- Use only local Ganache accounts and test tokens; never send real funds to this project.
+- Do not commit `.env`, wallet files, private keys, or generated local deployment data.
+- The Ganache command generates a fresh mnemonic by default; do not reuse that wallet outside its local test chain.
+- The initial public repository commit contained a deterministic Ganache development mnemonic in `package.json`. The current working copy removes it from the command. Treat any account derived from that historical mnemonic as compromised and test-only; the public Git history was not rewritten or pushed during this task.
+- Re-run the full test suite after contract changes. A passing test suite is evidence for tested cases only, not a professional security audit.
+
+## Known limitations
+
+No price oracle, pause mechanism, timelock, upgrade mechanism, or emergency asset recovery function is implemented. The pool supports ordinary ERC-20 tokens that transfer the exact requested amount. No professional third-party audit has been performed.

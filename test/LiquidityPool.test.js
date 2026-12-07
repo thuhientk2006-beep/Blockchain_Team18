@@ -44,6 +44,22 @@ describe("NEXSWAP LiquidityPool", function () {
     expect(await tokenA.balanceOf(deployer.address)).to.equal(ethers.parseUnits("989000", 18));
   });
 
+  it("rejects zero, identical, and non-contract token addresses", async function () {
+    const [, alice] = await ethers.getSigners();
+    const TokenA = await ethers.getContractFactory("TokenA");
+    const tokenA = await TokenA.deploy();
+    const TokenB = await ethers.getContractFactory("TokenB");
+    const tokenB = await TokenB.deploy();
+    const Pool = await ethers.getContractFactory("LiquidityPool");
+
+    await expect(Pool.deploy(ethers.ZeroAddress, await tokenB.getAddress()))
+      .to.be.revertedWith("LiquidityPool: zero token");
+    await expect(Pool.deploy(await tokenA.getAddress(), await tokenA.getAddress()))
+      .to.be.revertedWith("LiquidityPool: identical tokens");
+    await expect(Pool.deploy(alice.address, await tokenB.getAddress()))
+      .to.be.revertedWith("LiquidityPool: token has no code");
+  });
+
   it("lets the token owner mint demo tokens and emits a Mint event", async function () {
     const { deployer, alice, tokenA } = await fixture();
     const amount = ethers.parseUnits("25", 18);
@@ -181,6 +197,19 @@ describe("NEXSWAP LiquidityPool", function () {
     await approve(tokenA, bob, pool, amount);
     await expect(pool.connect(bob).swapAforB(amount, 0, bob.address, await deadline()))
       .to.be.revertedWithCustomError(tokenA, "ERC20InsufficientBalance");
+  });
+
+  it("reverts add liquidity when the wallet does not hold enough of either token", async function () {
+    const { alice, tokenA, tokenB, pool } = await fixture();
+    const amount = ethers.parseUnits("1001", 18);
+    await approve(tokenA, alice, pool, amount);
+    await approve(tokenB, alice, pool, amount);
+
+    await expect(pool.connect(alice).addLiquidity(
+      amount, amount, amount, amount, alice.address, await deadline()
+    )).to.be.revertedWithCustomError(tokenA, "ERC20InsufficientBalance");
+    expect(await tokenA.balanceOf(alice.address)).to.equal(ethers.parseUnits("1000", 18));
+    expect(await pool.reserveA()).to.equal(ethers.parseUnits("10000", 18));
   });
 
   it("reverts when the user has not approved the pool", async function () {

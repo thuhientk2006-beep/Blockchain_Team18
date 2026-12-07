@@ -1,122 +1,180 @@
-# Báo cáo đồ án NEXSWAP
+# NEXSWAP Project Report
 
 ## Project 12 — Simple Decentralized Exchange (Token Swap), Team 18
 
-**Ngày xác minh:** 06/12/2026  
-**Mạng demo:** Ganache local, RPC http://127.0.0.1:7545, Chain ID 1337  
-**Stack:** Solidity 0.8.26, Hardhat, Ganache, React, ethers.js v6 và MetaMask
+**Report date:** 7 December 2026<br>
+**Implementation:** Solidity 0.8.26, Hardhat, Ganache, React/Vite, ethers.js 6 and MetaMask<br>
+**Execution scope:** local test EVM; no public network or real assets
 
-## Tóm tắt
+## Team members
 
-NEXSWAP là một sàn giao dịch phi tập trung thu nhỏ để minh họa việc đổi token bằng automated market maker (AMM). Hệ thống có hai token ERC-20 thử nghiệm, TKA và TKB, cùng một pool constant-product. Người dùng có thể nạp hai token theo tỷ lệ pool, nhận token LP, rút tài sản theo phần sở hữu và đổi token theo cả hai chiều. Pool thu phí 0,3% trên đầu vào; phí ở lại dự trữ của pool. Giao diện cũng so sánh báo giá cho giao dịch nhỏ và lớn để làm rõ tác động giá.
+| No. | Full name | Student ID |
+|---:|---|---:|
+| 1 | Nguyễn Thị Thu Hiền | 30201456491 |
+| 2 | Nguyễn Thị Thanh Thảo | 30201456500 |
 
-Các hợp đồng được viết bằng Solidity 0.8.26 và triển khai lên Ganache. React/Vite cùng ethers.js đọc dữ liệu và gửi giao dịch đã ký qua MetaMask. Kiểm thử Hardhat chạy riêng trên EVM in-process, đạt 26/26 test trong lần chạy ngày 06/12/2026. Gas được đo từ receipt đã mine cho các thao tác chính. Đây là đồ án học tập; hợp đồng chưa được kiểm toán và không dành cho tài sản thật.
+## Executive summary
 
-## 1. Mục tiêu và phạm vi
+NEXSWAP demonstrates a two-token decentralized exchange using an automated market maker (AMM). TokenA (TKA) and TokenB (TKB) are ERC-20 test assets. Users approve the pool, add liquidity to receive NLP shares, remove liquidity by burning those shares, and swap in either direction. The pool applies a 0.30% fee to exact-input swaps and calculates output from its current reserves.
 
-Mục tiêu là minh họa trọn luồng một ứng dụng DeFi nhỏ: người dùng giữ khóa trong ví, cấp allowance cho pool, gửi giao dịch đã ký, rồi đọc số dư và dự trữ mới từ blockchain. Dự án tập trung vào một cặp token duy nhất và một pool. Không có sổ lệnh, oracle giá, cầu nối, token ngoài dự án hoặc mạng công khai.
+The Solidity sources compile successfully. The automated suite completed with 29 passed, 0 failed and 0 pending on 7 December 2026. It includes the three required negative cases: insufficient token balance during add liquidity, zero swap input, and a minimum output above the available quote. The frontend production build also completed successfully; Vite reported a bundle-size warning and module-directive notices from a dependency. A live Ganache RPC was not running on the configured port during verification, so this report does not claim that the existing local deployment addresses currently have bytecode.
 
-TokenA và TokenB có 18 decimals, mỗi token phát hành ban đầu 1.000.000 đơn vị cho deployer. Chủ sở hữu token có thể mint thêm để phục vụ kiểm thử quyền truy cập và demo; người khác không thể gọi mint. LiquidityPool cũng là ERC-20: NLP đại diện phần sở hữu của nhà cung cấp thanh khoản. Hợp đồng không có vai trò quản trị vì pool này không cần quyền owner để vận hành.
+# Chapter 1: Introduction
 
-## 2. Kiến trúc hệ thống
+## 1.1 Background
 
-| Thành phần | Vai trò |
+A centralized exchange records orders and balances in an operator-managed database. A decentralized exchange can instead execute token transfers and pricing rules in smart contracts. NEXSWAP illustrates the simpler AMM design: a pool holds two assets, and a swap changes their reserve ratio according to a constant-product curve. The project is scoped for classroom demonstration on a local EVM.
+
+## 1.2 Objectives and requirements
+
+The project implements two ERC-20 tokens, one liquidity pool, a transferable liquidity-share token, proportional add/remove operations, and exact-input swaps in both directions. The pool charges 0.30% on input, enforces minimum output and deadlines, rejects zero values and invalid token-pair addresses, and emits events for reserve and transaction changes. The frontend reads real pool reserves and wallet balances from Ganache, presents price impact, and sends state-changing transactions only after MetaMask confirmation.
+
+The project also aims to make its evidence reproducible: Hardhat executes the automated tests on an isolated EVM, a reporter stores per-test outcomes, and gas figures are calculated from mined transaction receipts rather than estimated constants.
+
+## 1.3 Technologies
+
+| Layer | Technology |
 |---|---|
-| TokenA và TokenB | ERC-20 dùng trong demo; phát hành nguồn cung ban đầu và giới hạn mint bổ sung cho owner. |
-| LiquidityPool | Giữ reserve TKA/TKB, phát hành và đốt NLP, tính swap, kiểm tra deadline và mức đầu ra tối thiểu. |
-| React/Vite | Giao diện dashboard, swap, thêm/rút thanh khoản và mô phỏng price impact. |
-| ethers.js và MetaMask | Định dạng số theo decimals, đọc trạng thái qua RPC và yêu cầu người dùng ký giao dịch. |
-| Ganache và Hardhat | Ganache chạy chain local để demo; Hardhat chạy test biệt lập và ghi receipt gas. |
+| Smart contracts | Solidity 0.8.26; OpenZeppelin Contracts 5.0.2 |
+| Contract development and tests | Hardhat 2.29.2; Mocha; Chai |
+| Local chain | Ganache 7.9.2; chain ID 1337; RPC `127.0.0.1:7545` |
+| Frontend | React 19.3.1; Vite 8.3.8; ethers.js 6.17.0 |
+| Wallet | MetaMask on the local Ganache network |
 
-### Sơ đồ hợp đồng và luồng dữ liệu
+## 1.4 Scope
 
-| Luồng | Kết nối |
-|---|---|
-| Người dùng → Frontend | Nhập thao tác, xem báo giá và kết nối MetaMask. |
-| Frontend → Ganache | ethers.js đọc reserve, balance và event qua JSON-RPC; MetaMask ký giao dịch ghi. |
-| Người dùng → TokenA/TokenB | Approve LiquidityPool trước khi nạp thanh khoản hoặc swap. |
-| TokenA/TokenB → LiquidityPool | Pool nhận token bằng transferFrom và chuyển token ra khi swap/rút. |
-| LiquidityPool → người dùng | Cấp NLP khi add liquidity; đốt NLP khi remove; phát event sau thao tác. |
+NEXSWAP supports one TKA/TKB pool and ordinary ERC-20 tokens that transfer the exact requested amount. It does not include an order book, oracle, public-network deployment, governance, pause mechanism or support for fee-on-transfer/rebasing assets. Local test transactions establish behavior for the tested cases; they are not a professional security audit.
 
-Giao dịch ghi thay đổi token và reserve trực tiếp trên Ganache. Sync ghi reserve sau mỗi cập nhật; LiquidityAdded, LiquidityRemoved và Swap mô tả thao tác tương ứng. ERC-20 chuẩn phát Transfer và Approval, còn hai token phát thêm Mint khi owner mint. Frontend tải ABI và địa chỉ từ frontend/public/deployment.json, tệp này được tạo bởi script deploy và thay đổi khi triển khai lại.
+# Chapter 2: System Design
 
-## 3. Thiết kế AMM và hợp đồng
+## 2.1 System architecture
 
-### Constant product và phí swap
+The browser uses ethers.js to read the configured contracts through Ganache JSON-RPC. When the user submits a transaction, the frontend requests a MetaMask signature. Token approvals authorize the pool to call `transferFrom`; the pool then enforces its own validation and writes the new balances and reserves. Hardhat tests use a separate in-process EVM, so they do not reset the Ganache demo chain.
 
-Pool giữ hai reserve x và y với tích dự trữ k = x × y. Với swap đầu vào chính xác, hợp đồng tính output theo công thức:
+**Figure 1. Smart contract and transaction architecture.**
 
-amountInWithFee = amountIn × 997  
-amountOut = amountInWithFee × reserveOut / (reserveIn × 1000 + amountInWithFee)
+```mermaid
+flowchart LR
+  User[User] --> UI[React and Vite]
+  UI -->|Read reserves, balances and events| RPC[Ganache JSON-RPC<br/>chain ID 1337]
+  UI -->|Request signature| Wallet[MetaMask]
+  Wallet -->|Signed transaction| RPC
+  RPC --> A[TokenA / TKA]
+  RPC --> B[TokenB / TKB]
+  RPC --> Pool[LiquidityPool / NLP]
+  Pool --> A
+  Pool --> B
+  Tests[Hardhat and Mocha] --> EVM[Isolated in-process EVM]
+  EVM --> Reports[Test and receipt gas reports]
+```
 
-Hệ số 997/1000 thu phí 0,3% trên đầu vào. Phần phí còn lại trong pool làm tích dự trữ sau swap không giảm. Hợp đồng tính output, kiểm tra amountOutMin, chuyển output, cập nhật reserve và phát Swap cùng phí và price impact. Frontend ước tính mức nhận tối thiểu theo slippage tolerance; hợp đồng từ chối giao dịch nếu output thấp hơn ngưỡng đó.
+The full architecture note contains separate flowcharts for adding and removing liquidity, swapping, and the constant-product curve (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-Price impact được báo theo basis point bằng cách so output thực tế sau phí với output spot theo tỷ lệ reserve trước giao dịch. Vì vậy con số này bao gồm cả phí và tác động của đường cong AMM. Giao dịch càng lớn so với reserve thì mức chênh lệch càng cao. Trang Price Impact chỉ gọi hàm đọc và không gửi giao dịch.
+## 2.2 Smart-contract architecture
 
-### Cung cấp và rút thanh khoản
+TokenA and TokenB inherit OpenZeppelin ERC-20 and Ownable. Each token has 18 decimals and mints 1,000,000 tokens to the deployer at construction. Only the owner can mint more test tokens. `LiquidityPool` also inherits ERC-20 and represents liquidity shares as NLP. The constructor rejects zero addresses, identical token addresses, and addresses with no contract bytecode.
 
-Lần nạp đầu xác lập tỷ lệ giá ban đầu. Số NLP phát hành bằng căn bậc hai của tích hai khoản nạp trừ lượng thanh khoản tối thiểu 1.000 NLP được khóa tại địa chỉ dead. Các lần nạp tiếp theo dùng tỷ lệ reserve hiện có; pool chỉ nhận lượng cân bằng theo tỷ lệ và phát hành NLP theo tỷ phần trong tổng supply. Khi rút, pool đốt NLP của người gọi và trả hai tài sản theo tỷ lệ với tổng LP supply.
+The pool uses immutable token references, reserve storage, SafeERC20 transfers and ReentrancyGuard on all state-changing add/remove/swap entry points. `Sync` records reserve changes. `LiquidityAdded` and `LiquidityRemoved` record provider, recipient, amounts and shares. `Swap` records input/output, fee and price impact. ERC-20 `Transfer` and `Approval` events are inherited; the token mint function emits `Mint`.
 
-Các thao tác add/remove có minimum amounts và deadline. Add yêu cầu người dùng approve cả hai token. Remove đốt LP do chính người gọi nắm giữ, vì vậy không cần approve NLP cho pool. Hợp đồng dùng SafeERC20, ReentrancyGuard, kiểm tra recipient và yêu cầu số dư token thực nhận khớp lượng input; token có transfer tax hoặc rebasing nằm ngoài phạm vi hỗ trợ.
+## 2.3 ERC-20 and LP-token design
 
-## 4. Frontend và trải nghiệm giao dịch
+TKA and TKB are the assets that users hold and exchange. Before adding liquidity or swapping, a user grants the pool an allowance. The pool checks the token transfer succeeds and that its balance increases by the exact requested input; this excludes fee-on-transfer tokens from the supported scope.
 
-Dashboard hiển thị địa chỉ ví, chain, ETH, TKA/TKB, NLP, reserve và một số event gần đây sau khi kết nối. Trang Swap hỗ trợ hai chiều, hiển thị output, tỷ lệ, phí, price impact và minimum received. Trước giao dịch, giao diện kiểm tra số lượng, balance và allowance; nếu allowance thiếu, MetaMask yêu cầu approve và frontend chờ receipt trước khi gửi swap.
+NLP is an ERC-20 share of the pool. For the initial deposit, the contract computes the integer square root of `amountA × amountB`, locks 1,000 NLP at the configured dead address, and mints the remainder to the provider. For later deposits, the pool selects a ratio-compatible amount and mints the smaller pro-rata share implied by the two reserves. On withdrawal it burns the caller’s NLP and returns both assets according to `liquidity / totalSupply`.
 
-Trang Add Liquidity tính khoản nạp còn lại theo reserve để người dùng không gửi token thừa. Trang Remove Liquidity hỗ trợ chọn 25%, 50%, 75% hoặc 100% LP balance và xem trước hai khoản nhận. Trang Price Impact so sánh nhiều quy mô giao dịch trên reserve hiện tại. Dữ liệu đọc được phân biệt với báo giá mô phỏng; giao dịch chỉ hoàn tất sau khi người dùng xác nhận trong MetaMask và receipt thành công.
+## 2.4 Constant-product swap mechanism
 
-## 5. Bảo mật và giới hạn
+Let `x` be the input reserve, `y` the output reserve, and `dx` the exact input. The pool calculates:
 
-| Rủi ro hoặc điều kiện | Xử lý trong dự án | Giới hạn còn lại |
+```text
+dxFee = dx × 997
+dy = (dxFee × y) / (x × 1000 + dxFee)
+```
+
+The factor `997 / 1000` charges 0.30% on input. Because the full input enters the reserve while the fee is not paid out, the pool retains that fee. Integer division rounds output down. A swap reverts if input is zero, reserves are empty, the recipient is invalid, output is zero, output is less than `amountOutMin`, or the deadline has expired. After output transfer, reserves are refreshed and `Swap` and `Sync` events are emitted.
+
+## 2.5 Price-impact calculation
+
+The pre-trade spot rate is `reserveOut / reserveIn`, adjusted for the tokens’ decimals. For a quote with output `dy`, the estimated post-trade pool spot rate is `(reserveOut − dy) / (reserveIn + dx)`. The contract and frontend report price impact by comparing quoted output with the spot output for the same input; the reported figure therefore includes both the fee and the AMM curve effect.
+
+The Price Impact page reads current reserve values, supports TKA-to-TKB and TKB-to-TKA, shows before/estimated-after rates and percentage impact, and compares trades equal to 1%, 10% and 50% of the input reserve. It is a browser-side simulation and does not approve tokens or submit a transaction. A large trade moves a larger fraction of the input reserve and pushes the pool further along the curve, so it receives less output per input token.
+
+# Chapter 3: Implementation and Evaluation
+
+## 3.1 Development and local deployment
+
+The repository pins Solidity, OpenZeppelin, Hardhat, Ganache, React, Vite and ethers.js versions in its configuration. The supported Node versions are 20.19+ or 22.12+. On a new local chain, the documented sequence is `npm.cmd run ganache`, `npm.cmd run compile`, `npm.cmd run deploy:ganache`, and `npm.cmd run seed:demo`. The deploy script writes addresses and ABIs to the ignored local file `frontend/public/deployment.json`. The seed script initializes only an empty two-sided pool and rejects one-sided reserves.
+
+MetaMask is configured with RPC `http://127.0.0.1:7545`, chain ID 1337 and currency symbol ETH. The frontend uses the generated deployment ABI/address file, displays chain readiness, obtains approvals when allowance is insufficient, waits for receipts, and refreshes on-chain state after successful operations. During this verification the configured RPC refused the connection; therefore current bytecode at the existing local deployment addresses remains unconfirmed. No deployment transaction was sent as part of this work.
+
+## 3.2 Frontend implementation
+
+The application contains Dashboard, Swap, Add Liquidity, Remove Liquidity and Price Impact pages. Swap previews output, fee, impact and minimum received. Add Liquidity calculates the ratio-compatible amount and expected LP shares. Remove Liquidity previews pro-rata assets and supports percentage selection. The simulator uses integer arithmetic for token amounts and formats exchange rates with both tokens’ decimals, avoiding JavaScript floating-point conversion for reserve calculations.
+
+## 3.3 Automated testing
+
+The full Hardhat suite ran on 7 December 2026 and produced the following result:
+
+| Measure | Result |
+|---|---:|
+| Passed | 29 |
+| Failed | 0 |
+| Pending | 0 |
+| Mocha duration | 2,964 ms |
+
+The tests cover token deployment, supply and decimals; owner mint and non-owner rejection; standard token events; initial and proportional liquidity; NLP mint, transfer and burn; both swap directions; the 997/1000 formula; fee retention; reserves and the constant-product inequality; price impact; decimal-safe frontend utilities; and receipt-based gas collection.
+
+**Required negative cases observed in the passing suite:**
+
+| Failure case | Test evidence | Result |
 |---|---|---|
-| Mint token không được phép | Ownable giới hạn mint ở owner; test xác nhận ví khác bị từ chối. | Owner vẫn có thể tăng nguồn cung trên token demo. |
-| Reentrancy và chuyển token không chuẩn | Pool dùng ReentrancyGuard, SafeERC20 và kiểm tra lượng token thực nhận. | Không hỗ trợ token rebasing, transfer tax hoặc hành vi tùy biến khác. |
-| Output thấp hơn kỳ vọng | amountOutMin và deadline được kiểm tra trong giao dịch. | Người dùng vẫn phải đặt slippage phù hợp với tình trạng pool. |
-| Giao dịch sai địa chỉ hoặc trạng thái | Constructor từ chối địa chỉ token zero/giống nhau; hàm ghi kiểm tra recipient, reserve và lượng input. | Không có pause, upgrade, oracle hay cơ chế cứu tài sản quản trị. |
-| Giá mở đầu và giao dịch lớn | Giao diện thể hiện price impact; AMM tính output theo reserve. | Nhà cung cấp đầu tiên quyết định tỷ lệ ban đầu; không có oracle bảo vệ giá thị trường. |
+| Add liquidity when the wallet lacks token balance | `reverts add liquidity when the wallet does not hold enough of either token` | Passed expected-revert assertion |
+| Swap with zero input | `reverts when a swap amount is zero` | Passed expected-revert assertion |
+| `amountOutMin` above the quote | `reverts when slippage exceeds the minimum output` | Passed expected-revert assertion |
 
-Ganache dùng tài khoản và mnemonic thử nghiệm; không đưa khóa đó vào ví chứa tài sản thật. Mã nguồn chưa trải qua audit độc lập. Kiểm thử xác nhận hành vi đã nêu trong phạm vi test nhưng không chứng minh không còn lỗi. Dự án nên tiếp tục được rà soát và kiểm thử trước khi dùng trên bất kỳ mạng hoặc tài sản thực nào.
+Additional revert tests cover insufficient swap balance, insufficient allowance, empty reserves, a caller without LP balance, and expired deadlines. Constructor tests reject zero, identical and non-contract token addresses. A passing negative test means the contract rejected the invalid operation as expected; it is counted as a passing automated test.
 
-## 6. Kiểm thử và kết quả
+## 3.4 Security considerations
 
-Lệnh npm test chạy Hardhat và Mocha trên EVM riêng, không reset Ganache demo. Lần chạy xác minh ngày 06/12/2026 hoàn tất trong 1.805 ms: 26 test thành công, 0 thất bại và 0 pending. Reporter ghi thời lượng từng test vào reports/test-results.md và reports/test-results.json.
+| Risk | Source control | Remaining limitation |
+|---|---|---|
+| Reentrancy and ERC-20 transfer behavior | ReentrancyGuard, SafeERC20 and exact received-amount checks | Rebasing and transfer-tax tokens are unsupported; malicious token logic is outside the test model. |
+| Integer overflow/underflow | Solidity 0.8 checked arithmetic | Excessively large inputs can revert. |
+| Unauthorized mint | Ownable `onlyOwner` | The owner can increase test-token supply. |
+| Slippage and stale trades | Minimum amounts, `amountOutMin` and deadlines | These controls do not prevent transaction reordering or MEV. |
+| Invalid inputs | Constructor code/address checks; zero-amount, recipient and reserve validation | No oracle or pause mechanism provides a market-price safety bound. |
+| Price manipulation and front-running | Reserve-based quotes and minimum output | First LP chooses initial price; public-chain sandwiching is not prevented. |
 
-| Nhóm kiểm tra | Kết quả được xác nhận |
-|---|---|
-| Token và quyền | Nguồn cung/decimals ban đầu, owner mint, từ chối mint trái quyền, Transfer và Approval. |
-| Liquidity | Nạp ban đầu, nạp theo tỷ lệ, phát hành NLP, chuyển LP và rút pro-rata. |
-| Swap và báo giá | Hai hướng swap, công thức 997/1000, phí ở lại pool, reserve, output và price impact. |
-| Trường hợp revert | Thiếu balance, thiếu allowance, pool rỗng, input zero, slippage, thiếu LP và deadline hết hạn. |
-| Số học frontend | Parse decimals, từ chối độ chính xác thừa, định dạng số lớn và tính tỷ lệ rút LP không mất precision. |
+The code is intended for a local classroom demonstration and has not received a professional third-party audit. Local test accounts and test assets must not be reused with real funds.
 
-Các test revert cung cấp hơn ba tình huống lỗi theo yêu cầu. Bộ test không giả lập mọi token bên thứ ba hoặc mọi điều kiện mạng. Kết quả chi tiết có thể tái tạo bằng npm.cmd test trong PowerShell hoặc npm test trong shell không chặn script PowerShell.
+## 3.5 Gas analysis
 
-## 7. Gas và quyết định tối ưu
+Gas values below were read from mined Hardhat receipts during the test run at 2026-12-07T15:13:20Z. Each receipt reported status 1. Costs use the gas price in that same receipt and are local-test values.
 
-Gas được lấy từ gasUsed và costWei trên receipt giao dịch đã mine trong lần chạy Hardhat. Bảng dưới dùng chính gas price ghi trong từng receipt, không phải một mức giá chung. Cấu hình biên dịch là solc 0.8.26, optimizer bật với 200 runs.
+| Function | Gas used | Transaction status | Receipt cost (ETH) |
+|---|---:|---|---:|
+| Deploy TokenA | 694,157 | success (1) | 0.001301544375 |
+| Deploy TokenB | 694,157 | success (1) | 0.001227377712471617 |
+| Deploy LiquidityPool | 1,913,863 | success (1) | 0.003204491943613506 |
+| Add Liquidity | 221,616 | success (1) | 0.000310080632108112 |
+| Remove Liquidity | 87,367 | success (1) | 0.000105295098843123 |
+| Swap TKA to TKB | 79,258 | success (1) | 0.000103511911618764 |
+| Swap TKB to TKA | 79,391 | success (1) | 0.000098002692864115 |
 
-| Thao tác | Gas used | Chi phí receipt (ETH) |
-|---|---:|---:|
-| Deploy TokenA | 694,157 | 0.001301544375 |
-| Deploy TokenB | 694,157 | 0.001227377712 |
-| Deploy LiquidityPool | 1,906,811 | 0.003192684371 |
-| Mint TKA | 55,036 | 0.000087805596 |
-| Approve một token | 46,406 | 0.000070589559 |
-| Add Liquidity | 221,616 | 0.000310077688 |
-| Remove Liquidity | 87,367 | 0.000105294502 |
-| Swap TKA sang TKB | 79,258 | 0.000103511105 |
-| Swap TKB sang TKA | 79,391 | 0.000098002074 |
+The measured pool deployment used the most gas among these operations because it stores larger runtime bytecode, initializes the NLP ERC-20 and records both token references. Add Liquidity transfers two tokens, mints LP shares, updates reserves and emits events, so it costs more than a swap or withdrawal. Swaps perform fee and output calculations, token transfers, reserve updates and event emission. The two swap gas amounts are close; their ETH costs differ because their receipts used different gas prices.
 
-Tổng chi phí của các giao dịch fixture được đo là 0.006685894200440733 ETH, gồm deploy, approve và thao tác pool/token. Giá gas local thay đổi giữa các receipt và không dự báo chi phí của một chain công khai. Chi tiết đầy đủ ở reports/gas-report.md và reports/gas-report.json.
+The implementation uses immutable token addresses, local reserve variables during calculations and a shared reserve-update function. These choices reduce repeated storage access and keep reserve writes consistent. There is no separately measured pre-optimization baseline, so no percentage gas saving is claimed. Across all 12 measured fixture transactions, receipt cost totaled 0.006697710293227293 ETH.
 
-Một tối ưu trong thiết kế là khai báo địa chỉ token immutable; các hàm dùng reserve đã nạp vào biến cục bộ trong phép tính và gọi chung _updateReserves() để cập nhật trạng thái. Cách này tránh một số lần đọc storage lặp lại và giữ logic cập nhật nhất quán. Không có bản baseline trước tối ưu, nên báo cáo không gán phần trăm tiết kiệm.
+## 3.6 Results and evaluation
 
-## 8. Cài đặt và demo Ganache
+`npm.cmd run compile` completed successfully. `npm.cmd test` completed with 29 passes, 0 failures and a Mocha duration of 1,514 ms, then generated detailed Markdown/JSON test results and gas reports. `npm.cmd run build:frontend` completed successfully. Vite reported that the minified JavaScript bundle exceeds 500 kB and emitted module-directive notices from lucide-react; these are build warnings, not build failures.
 
-Trên Windows, mở ba terminal tại thư mục dự án. Chạy Ganache bằng npm.cmd run ganache trên terminal thứ nhất; sau khi RPC sẵn sàng, chạy npm.cmd run compile, npm.cmd run deploy:ganache và npm.cmd run seed:demo. Terminal thứ hai chạy npm.cmd run frontend, sau đó mở http://127.0.0.1:5173. Terminal thứ ba có thể chạy npm.cmd test. Trong MetaMask, thêm Ganache local với RPC http://127.0.0.1:7545, Chain ID 1337 và dùng tài khoản thử nghiệm.
+The Ganache endpoint on port 7545 was not running during verification, so the local configured deployment could not be checked through JSON-RPC or exercised in MetaMask. The test suite verifies contract behavior on its isolated EVM, not wallet interaction with that separate configured deployment.
 
-Kịch bản demo 10 phút bắt đầu bằng kết nối ví và dashboard, sau đó add liquidity, swap số lượng nhỏ, so sánh price impact của lệnh lớn, remove một phần LP, rồi trình bày test và gas. Ganache Quickstart đang chạy trong workspace đã có hợp đồng và reserve; khi dùng chain mới, deploy script tạo địa chỉ mới còn seed:demo nạp thanh khoản chỉ khi pool trống. Không chạy thêm Ganache trên cùng cổng 7545 khi Quickstart đang hoạt động.
+## Conclusion
 
-## Kết luận
+NEXSWAP now documents and tests its main AMM lifecycle: token approvals, add/remove liquidity, NLP issuance and burn, two-way swaps, 0.30% fee handling, price impact, reserve updates and expected-revert conditions. The latest test suite and receipt gas data are reproducible locally. The implementation remains limited to a local test network and exact-transfer ERC-20 assets.
 
-NEXSWAP triển khai được vòng đời cơ bản của một DEX AMM hai token: approve, swap, thêm/rút thanh khoản, nhận LP token và theo dõi sự kiện. Kết quả kiểm thử cùng receipt gas cung cấp số liệu có thể tái tạo; frontend cho thấy giao dịch lớn làm price impact tăng. Phạm vi hiện tại phù hợp cho demo trên Ganache, với các giới hạn rõ về oracle, loại token được hỗ trợ và kiểm toán bảo mật.
+Future work includes an explicit deployment smoke test against the local Ganache instance, browser-level MetaMask checks, fuller malicious-token/reentrancy testing, and splitting the frontend bundle. Any public-chain release would require independent security review and operational controls that are outside this project’s current scope.
+
+**Figure captions:** Figure 1 illustrates the current user, frontend, wallet, local chain, contracts and test EVM. The six transaction diagrams and the constant-product reserve flow are in [ARCHITECTURE.md](ARCHITECTURE.md).

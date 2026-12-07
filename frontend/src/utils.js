@@ -60,6 +60,24 @@ export function invertFixed(value, decimals = 18) {
   return (scale * scale) / amount;
 }
 
+/** Format a pool spot price as output-token units per input-token unit. */
+export function formatExchangeRate(reserveOut, reserveIn, inputDecimals = 18, outputDecimals = 18, places = 6) {
+  const numerator = BigInt(reserveOut ?? 0n);
+  const denominator = BigInt(reserveIn ?? 0n);
+  const inputScale = Math.trunc(inputDecimals);
+  const outputScale = Math.trunc(outputDecimals);
+  const precision = Math.max(0, Math.min(Math.trunc(places), 18));
+  if (
+    numerator <= 0n || denominator <= 0n ||
+    !Number.isFinite(inputScale) || !Number.isFinite(outputScale) ||
+    inputScale < 0 || inputScale > 255 || outputScale < 0 || outputScale > 255
+  ) return "—";
+
+  const scaledNumerator = numerator * (10n ** BigInt(inputScale + precision));
+  const scaledDenominator = denominator * (10n ** BigInt(outputScale));
+  return fmt(scaledNumerator / scaledDenominator, precision, precision);
+}
+
 function normalizeAmount(value) {
   const input = String(value ?? "").trim();
   if (!input) throw new Error("Enter a token amount greater than zero.");

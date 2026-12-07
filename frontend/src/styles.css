@@ -1727,6 +1727,33 @@ button {
   color: #d9d2ff;
   font: 15px var(--mono);
 }
+.price-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.price-comparison > div {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #252c45;
+  border-radius: 6px;
+  background: rgba(10, 14, 27, .36);
+}
+.price-comparison span {
+  display: block;
+  margin-bottom: 7px;
+  color: #828ca8;
+  font-size: 9px;
+}
+.price-comparison strong {
+  color: #e5e9f8;
+  font: 10px var(--mono);
+  overflow-wrap: anywhere;
+}
+.impact-explanation {
+  margin-top: 12px;
+}
 .impact-meter {
   margin-top: 14px;
 }

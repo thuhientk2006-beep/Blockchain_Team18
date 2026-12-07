@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-06T13:46:19.588Z",
+  "measuredAt": "2026-12-07T15:13:20.842Z",
   "compiler": "solc 0.8.26",
   "optimizer": "enabled, 200 runs",
   "network": "Hardhat in-process EVM (receipts from mined test transactions)",
@@ -7,64 +7,76 @@
     "deployTokenA": {
       "gasUsed": "694157",
       "gasPriceWei": "1875000000",
-      "costWei": "1301544375000000"
+      "costWei": "1301544375000000",
+      "status": 1
     },
     "deployTokenB": {
       "gasUsed": "694157",
       "gasPriceWei": "1768155781",
-      "costWei": "1227377712471617"
+      "costWei": "1227377712471617",
+      "status": 1
     },
     "deployLiquidityPool": {
-      "gasUsed": "1906811",
+      "gasUsed": "1913863",
       "gasPriceWei": "1674358062",
-      "costWei": "3192684370560282"
+      "costWei": "3204491943613506",
+      "status": 1
     },
     "mintTokenA": {
       "gasUsed": "55036",
-      "gasPriceWei": "1595421110",
-      "costWei": "87805596209960"
+      "gasPriceWei": "1595440925",
+      "costWei": "87806686748300",
+      "status": 1
     },
     "approveTokenA": {
       "gasUsed": "46406",
-      "gasPriceWei": "1521130012",
-      "costWei": "70589559336872"
+      "gasPriceWei": "1521147354",
+      "costWei": "70590364109724",
+      "status": 1
     },
     "approveTokenB": {
       "gasUsed": "46406",
-      "gasPriceWei": "1456089526",
-      "costWei": "67571290543556"
+      "gasPriceWei": "1456104703",
+      "costWei": "67571994847418",
+      "status": 1
     },
     "approveBeforeSwapA": {
       "gasUsed": "46394",
-      "gasPriceWei": "1349639299",
-      "costWei": "62615165637806"
+      "gasPriceWei": "1349650934",
+      "costWei": "62615705431996",
+      "status": 1
     },
     "swapAForB": {
       "gasUsed": "79258",
-      "gasPriceWei": "1306001975",
-      "costWei": "103511104534550"
+      "gasPriceWei": "1306012158",
+      "costWei": "103511911618764",
+      "status": 1
     },
     "approveBeforeSwapB": {
       "gasUsed": "46394",
-      "gasPriceWei": "1267852783",
-      "costWei": "58820762014502"
+      "gasPriceWei": "1267861697",
+      "costWei": "58821175570618",
+      "status": 1
     },
     "swapBForA": {
       "gasUsed": "79391",
-      "gasPriceWei": "1234422964",
-      "costWei": "98002073534924"
+      "gasPriceWei": "1234430765",
+      "costWei": "98002692864115",
+      "status": 1
     },
     "addLiquidity": {
       "gasUsed": "221616",
-      "gasPriceWei": "1399166524",
-      "costWei": "310077688382784"
+      "gasPriceWei": "1399179807",
+      "costWei": "310080632108112",
+      "status": 1
     },
     "removeLiquidity": {
       "gasUsed": "87367",
-      "gasPriceWei": "1205197640",
-      "costWei": "105294502213880"
+      "gasPriceWei": "1205204469",
+      "costWei": "105295098843123",
+      "status": 1
     }
   },
-  "totalCostWei": "6685894200440733",
-  "totalCostEth": "0.006685894200440733"
+  "totalCostWei": "6697710293227293",
+  "totalCostEth": "0.006697710293227293"
 }
